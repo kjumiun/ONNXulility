@@ -1,0 +1,38 @@
+{
+  "inference_data": {
+    "input_data": [
+      {
+        "name": "DATA_1",
+        "shape": [
+          10,
+          2
+        ]
+      },
+      {
+        "name": "DATA_2",
+        "shape": [
+          20,
+          1
+        ]
+      }
+    ],
+    "output_data": {
+      "labels": [
+        "TRUE",
+        "FALSE"
+      ],
+      "name": "output"
+    }
+  },
+  "ir_version": 8,
+  "onnx_version": "1.15.0",
+  "opset_version": 12,
+  "training": {
+    "pca_components": 2,
+    "samples": 8,
+    "svm_c": 2.0,
+    "svm_gamma": 0.25,
+    "svm_kernel": "rbf",
+    "svm_tolerance": 0.001
+  }
+}
