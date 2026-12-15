@@ -69,6 +69,9 @@ public:
 
 private:
     struct Impl;
+
+    /// @brief 推論中にモデルが切り替わっても使い続けられるように現在のモデルを取得する
+    /// @return 現在のモデルを指す共有ポインタ（未設定時は空の共有ポインタ）
     std::shared_ptr<Impl> GetModel() const;
 
     /// @brief 指定行の特徴量をモデルに渡してスコアとカテゴリを取得する
@@ -77,7 +80,7 @@ private:
     /// @param row 推論対象の行番号
     /// @return 指定した1件分の推論結果
     static Prediction RunSample(Impl& model, const Inputs& inputs, std::size_t row);
-    mutable std::mutex model_mutex_;
+    mutable std::mutex model_mutex_;  ///< モデルの取得と交換を排他制御するミューテックス
     std::shared_ptr<Impl> model_;  ///< 推論開始時に共有する現在のモデル
 };
 
