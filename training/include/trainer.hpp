@@ -19,7 +19,7 @@ class Trainer {
 public:
     /**
      * @brief PCAとSVMを学習してモデルと対応するメタデータを保存する
-     * @param inputs 学習に使う名前付きuint8特徴量グループ
+     * @param inputs 学習に使う名前付きfloat32特徴量グループ
      * @param labels 各サンプルのカテゴリ番号。0と1を両方含める。
      * @param options PCAとSVMの学習パラメータ
      * @param onnx_path 学習済みONNXモデルの出力パス

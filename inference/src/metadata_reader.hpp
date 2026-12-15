@@ -11,7 +11,6 @@ namespace onnx_classifier {
 struct InferenceInput {
     std::string name;                        ///< 入力テンソル名
     std::vector<std::int64_t> shape;          ///< JSONに記載された1件分の形状
-    bool is_float;                         ///< ONNX入力がfloat32の場合はtrue
     std::vector<std::int64_t> tensor_shape;   ///< ONNX Runtimeに渡す形状
 };
 

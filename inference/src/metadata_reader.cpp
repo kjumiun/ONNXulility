@@ -33,10 +33,10 @@ InferenceMetadata ParseInferenceData(const Json& data) {
     for (const auto& input : inputs) {
         const auto name = input.at("name").get<std::string>();
         const auto& shape = input.at("shape");
-        if (name.empty() || !names.insert(name).second || !shape.is_array() || shape.empty()) {
+        if (name.empty() || !names.insert(name).second || !shape.is_array() || shape.size() != 2) {
             throw std::invalid_argument("Invalid input name or shape: " + name);
         }
-        InferenceInput spec{name, {}, false, {}};
+        InferenceInput spec{name, {}, {}};
         std::size_t elements = 1;
         for (const auto& dimension : shape) {
             if (!dimension.is_number_integer() || dimension <= 0 ||

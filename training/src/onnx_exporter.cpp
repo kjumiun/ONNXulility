@@ -79,7 +79,7 @@ ExportedOnnx OnnxExporter::Serialize(const std::vector<InputSpec>& specs, const 
 
     std::vector<std::string> features;
     for (const auto& spec : specs) {
-        SetTensorInfo(graph.add_input(), spec.name, Tensor::UINT8, spec.shape);
+        SetTensorInfo(graph.add_input(), spec.name, Tensor::FLOAT, {1, spec.shape[1], spec.shape[0]});
         const auto prefix = "group_" + std::to_string(features.size());
         auto* flatten = AddNode(graph, "Flatten", {spec.name}, prefix + "_flat");
         AddIntAttribute(*flatten, "axis", 0);

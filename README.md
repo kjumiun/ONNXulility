@@ -37,10 +37,9 @@ const auto other_labels = predictor.Predict(other_inputs);
 }
 ```
 
-入力名と出力名はONNXのテンソル名に一致させます。推論時にJSONから読み取るのは `inference_data` のみです。各入力の型はONNXから取得し、C++側と型が異なる場合は例外を返します。出力は `float32` の `[1, 2]` です。
+入力名と出力名はONNXのテンソル名に一致させます。推論時にJSONから読み取るのは `inference_data` のみです。学習と推論の入力は `float` のみで、ONNXの入力型は `float32` です。旧形式の `uint8` モデルは読み込めません。出力は `float32` の `[1, 2]` です。
 
-- `uint8` 入力では、JSONの `shape` は1件分の形状です。ONNX側では先頭にバッチ次元が1つある形状も受け付けます。
-- `float32` 入力では、JSONと `FeatureBatch` の形状は `[幅, 高さ]`、ONNXの入力形状は `[1, 高さ, 幅]` です。各行を左から右へ、上の行から順に並べます。値の転置や型変換は行いません。
+元データが x 行 y 列の場合、JSONと `FeatureBatch` の形状は `[y, x]`（幅、高さ）、ONNXの入力形状は `[1, x, y]` です。各行を左から右へ、上の行から順に並べます。値の転置や型変換は行いません。
 
 例えば幅2・高さ3の入力 `signal` は以下のように渡します。ONNXには `[1, 3, 2]` の形状で6個の値がそのまま渡ります。
 
@@ -53,7 +52,7 @@ const auto result = predictor.PredictScores({
 
 学習用の整数ラベルはカテゴリ番号です。既定の `TrainingOptions::category_labels` は `{"TRUE", "FALSE"}` で、0列目が TRUE、1列目が FALSE です。学習したSVMの判定値を d とするとスコアは `[-d, d]` です。スコアは確率を表すものではありません。最大値の列を選び、同点の場合は0列目を選びます。
 
-`PredictScores` は1件分のスコア、選択した列番号、対応する文字列を返します。`Predict` は複数件を入力順に処理して列番号を返します。学習では `std::uint8_t` の入力だけを受け付けます。
+`PredictScores` は1件分のスコア、選択した列番号、対応する文字列を返します。`Predict` は複数件を入力順に処理して列番号を返します。
 
 ## ビルドとテスト
 
@@ -132,9 +131,9 @@ Linux の一括ビルド後は次のように実行します。
 #include "predictor.hpp"
 
 using namespace onnx_classifier;
-using Rows = std::vector<std::vector<std::uint8_t>>;
+using Rows = std::vector<std::vector<float>>;
 
-Rows first(1, std::vector<std::uint8_t>(20, 128));
+Rows first(1, std::vector<float>(20, 128));
 Rows second = first;
 first[0][0] = 130;
 second[0][0] = 125;

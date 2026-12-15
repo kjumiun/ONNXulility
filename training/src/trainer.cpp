@@ -39,11 +39,11 @@ void Trainer::Train(const Inputs& inputs, const std::vector<int>& labels,
     std::size_t columns = 0;
     for (const auto& input : inputs) {
         const auto& batch = input.second;
-        if (batch.IsFloat() || input.first.empty() || input.first.find('\0') != std::string::npos ||
+        if (input.first.empty() || input.first.find('\0') != std::string::npos ||
             input.first == score_output_name ||
             batch.Rows() != labels.size() ||
             batch.Columns() > max_dimension - columns) {
-            throw std::invalid_argument("Invalid uint8 input group, dimensions or name: " + input.first);
+            throw std::invalid_argument("Invalid float32 input group, dimensions or name: " + input.first);
         }
         specs.push_back({input.first, batch.Shape()});
         columns += batch.Columns();
