@@ -107,7 +107,14 @@ Predictor::Predictor(const std::string& onnx_path, const std::string& json_path)
 Predictor::~Predictor() = default;
 
 void Predictor::LoadModel(const std::string& onnx_path, const std::string& json_path) {
-    std::atomic_store(&model_, std::make_shared<Impl>(onnx_path, json_path));
+    auto next = std::make_shared<Impl>(onnx_path, json_path);
+    std::lock_guard<std::mutex> lock(model_mutex_);
+    model_.swap(next);
+}
+
+std::shared_ptr<Predictor::Impl> Predictor::GetModel() const {
+    std::lock_guard<std::mutex> lock(model_mutex_);
+    return model_;
 }
 
 Prediction Predictor::RunSample(Impl& model, const Inputs& inputs, std::size_t row) {
@@ -146,7 +153,7 @@ Prediction Predictor::RunSample(Impl& model, const Inputs& inputs, std::size_t r
 }
 
 Prediction Predictor::PredictScores(const Inputs& inputs) const {
-    const auto model = std::atomic_load(&model_);
+    const auto model = GetModel();
     if (!model) {
         throw std::logic_error("Load a model with category scores first");
     }
@@ -157,7 +164,7 @@ Prediction Predictor::PredictScores(const Inputs& inputs) const {
 }
 
 std::vector<int> Predictor::Predict(const Inputs& inputs) const {
-    const auto model = std::atomic_load(&model_);
+    const auto model = GetModel();
     if (!model) {
         throw std::logic_error("No ONNX model has been loaded");
     }

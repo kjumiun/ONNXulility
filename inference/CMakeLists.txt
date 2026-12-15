@@ -41,10 +41,11 @@ else()
     set_target_properties(onnxruntime PROPERTIES IMPORTED_LOCATION "${ort_library}")
 endif()
 
+find_package(Threads REQUIRED)
 add_library(onnx_classifier_inference STATIC src/predictor.cpp src/metadata_reader.cpp)
 target_include_directories(onnx_classifier_inference PUBLIC include)
 target_link_libraries(onnx_classifier_inference PUBLIC onnx_classifier_features
-    PRIVATE onnx_classifier_io onnxruntime)
+    PRIVATE onnx_classifier_io onnxruntime Threads::Threads)
 
 if(BUILD_TESTING)
     add_executable(onnx_classifier_infer tests/onnx_classifier_infer.cpp)

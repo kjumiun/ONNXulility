@@ -5,6 +5,7 @@
 
 #include <array>
 #include <memory>
+#include <mutex>
 
 namespace onnx_classifier {
 
@@ -68,12 +69,15 @@ public:
 
 private:
     struct Impl;
+    std::shared_ptr<Impl> GetModel() const;
+
     /// @brief 指定行の特徴量をモデルに渡してスコアとカテゴリを取得する
     /// @param model 呼び出し開始時のモデル
     /// @param inputs 全入力グループ
     /// @param row 推論対象の行番号
     /// @return 指定した1件分の推論結果
     static Prediction RunSample(Impl& model, const Inputs& inputs, std::size_t row);
+    mutable std::mutex model_mutex_;
     std::shared_ptr<Impl> model_;  ///< 推論開始時に共有する現在のモデル
 };
 
