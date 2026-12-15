@@ -28,6 +28,20 @@ bool CompatibleShape(const std::vector<std::int64_t>& actual, const std::vector<
     return true;
 }
 
+/// @brief 値の順序を保って1件分の入力テンソルを作成する
+/// @param allocator テンソルのメモリを確保するアロケータ
+/// @param shape バッチ次元を含む実行時形状
+/// @param data サンプルの先頭アドレス
+/// @param count サンプルの要素数
+/// @return 入力値を格納したテンソル
+template <typename T>
+Ort::Value MakeTensor(OrtAllocator* allocator, const std::vector<std::int64_t>& shape,
+                      const T* data, std::size_t count) {
+    auto tensor = Ort::Value::CreateTensor<T>(allocator, shape.data(), shape.size());
+    std::copy_n(data, count, tensor.template GetTensorMutableData<T>());
+    return tensor;
+}
+
 /// @brief モデルの入出力を検証して各入力の実行時形状を確定する
 /// @param session 検証対象の推論セッション
 /// @param[in,out] metadata バッチ次元を含む実行時形状を記録する推論仕様
@@ -47,14 +61,24 @@ void ValidateModel(const Ort::Session& session, InferenceMetadata& metadata) {
             throw std::invalid_argument(std::string("Unknown model input: ") + name.get());
         }
         const auto info = session.GetInputTypeInfo(i);
-        if (info.GetONNXType() != ONNX_TYPE_TENSOR ||
-            info.GetTensorTypeAndShapeInfo().GetElementType() != ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT8) {
-            throw std::invalid_argument("Expected uint8 input: " + spec->name);
+        if (info.GetONNXType() != ONNX_TYPE_TENSOR) {
+            throw std::invalid_argument("Expected tensor input: " + spec->name);
         }
-        const auto shape = info.GetTensorTypeAndShapeInfo().GetShape();
-        spec->tensor_shape = spec->shape;
-        if (shape.size() == spec->shape.size() + 1 && (shape.front() == 1 || shape.front() < 0)) {
-            spec->tensor_shape.insert(spec->tensor_shape.begin(), 1);
+        const auto tensor = info.GetTensorTypeAndShapeInfo();
+        const auto shape = tensor.GetShape();
+        spec->is_float = tensor.GetElementType() == ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT;
+        if (spec->is_float) {
+            if (spec->shape.size() != 2) {
+                throw std::invalid_argument("Expected JSON shape [x, y] for float32 input: " + spec->name);
+            }
+            spec->tensor_shape = {1, spec->shape[1], spec->shape[0]};
+        } else if (tensor.GetElementType() == ONNX_TENSOR_ELEMENT_DATA_TYPE_UINT8) {
+            spec->tensor_shape = spec->shape;
+            if (shape.size() == spec->shape.size() + 1) {
+                spec->tensor_shape.insert(spec->tensor_shape.begin(), 1);
+            }
+        } else {
+            throw std::invalid_argument("Expected uint8 or float32 input: " + spec->name);
         }
         if (!CompatibleShape(shape, spec->tensor_shape)) {
             throw std::invalid_argument("Incompatible input shape: " + spec->name);
@@ -129,11 +153,14 @@ Prediction Predictor::RunSample(Impl& model, const Inputs& inputs, std::size_t r
         if (it == inputs.end() || it->second.Shape() != spec.shape || it->second.Rows() != inputs.begin()->second.Rows()) {
             throw std::invalid_argument("Invalid input group: " + spec.name);
         }
-        auto tensor = Ort::Value::CreateTensor<std::uint8_t>(
-            allocator, spec.tensor_shape.data(), spec.tensor_shape.size());
-        std::copy_n(it->second.data_.data() + row * it->second.Columns(), it->second.Columns(),
-                    tensor.GetTensorMutableData<std::uint8_t>());
-        tensors.push_back(std::move(tensor));
+        const auto& batch = it->second;
+        if (spec.is_float != batch.IsFloat()) {
+            throw std::invalid_argument("Input type does not match the model: " + spec.name);
+        }
+        const auto offset = row * batch.Columns();
+        tensors.push_back(spec.is_float
+            ? MakeTensor(allocator, spec.tensor_shape, batch.float_data_.data() + offset, batch.Columns())
+            : MakeTensor(allocator, spec.tensor_shape, batch.data_.data() + offset, batch.Columns()));
         names.push_back(spec.name.c_str());
     }
     const char* output_name = model.metadata.output_name.c_str();

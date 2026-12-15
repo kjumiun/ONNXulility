@@ -50,7 +50,7 @@ public:
 
     /**
      * @brief 1件分の入力から2カテゴリのスコアと最大値に対応するラベルを返す
-     * @param inputs JSONの形状に従う1件分のuint8入力
+     * @param inputs JSONの形状とONNXの型に従う1件分の入力
      * @return 出力列順のスコアと選択した列番号およびラベル
      * @throws std::logic_error モデルが未設定の場合
      * @throws std::invalid_argument 入力の型や形状が一致しない場合

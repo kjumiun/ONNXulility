@@ -69,7 +69,8 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME onnx_classifier_infer COMMAND onnx_classifier_infer
         "${test_model}.onnx" "${test_model}.json"
-        "${fixtures}/external_threshold.onnx" "${fixtures}/external_threshold.json")
+        "${fixtures}/external_threshold.onnx" "${fixtures}/external_threshold.json"
+        "${fixtures}/float_yx.onnx" "${fixtures}/float_yx.json")
     if(classifier_test_model)
         set_tests_properties(onnx_classifier_infer PROPERTIES FIXTURES_REQUIRED onnx_classifier_model)
     endif()

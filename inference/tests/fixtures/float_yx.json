@@ -1,0 +1,8 @@
+{
+  "inference_data": {
+    "input_data": [
+      {"name": "signal", "shape": [2, 3]}
+    ],
+    "output_data": {"name": "decision", "labels": ["LOW", "HIGH"]}
+  }
+}

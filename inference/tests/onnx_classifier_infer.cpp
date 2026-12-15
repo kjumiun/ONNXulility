@@ -13,9 +13,9 @@ int main(int argc, char** argv) {
     using onnx_classifier::Inputs;
     using Rows = std::vector<std::vector<std::uint8_t>>;
 
-    if (argc != 3 && argc != 5) {
+    if (argc != 3 && argc != 5 && argc != 7) {
         std::cerr << "Usage: onnx_classifier_infer <model.onnx> <metadata.json> "
-                     "[<external.onnx> <external.json>]\n";
+                     "[<external.onnx> <external.json> [<float.onnx> <float.json>]]\n";
         return 1;
     }
 
@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
             throw std::runtime_error("Prediction accepted an input of the wrong shape");
         }
 
-        if (argc == 5) {
+        if (argc >= 5) {
             const Inputs external_data = {
                 {"signal", FeatureBatch(Rows{{0}, {128}, {127}, {255}})}
             };
@@ -103,6 +103,41 @@ int main(int argc, char** argv) {
                 throw std::runtime_error("Unexpected classification after restoring the original model");
             }
             std::cout << "External model switch and failed reload verified\n";
+        }
+
+        if (argc == 7) {
+            using FloatRows = std::vector<std::vector<float>>;
+            const FloatRows samples{{1, -2.5f, 3, 4, 0.25f, 6}, {1, 7, 3, 4, -1, 6}};
+            rejected = false;
+            try {
+                predictor.Predict({
+                    {"DATA_1", FeatureBatch(FloatRows(1, std::vector<float>(20)), {10, 2})},
+                    {"DATA_2", FeatureBatch(Rows{second.front()}, {20, 1})}
+                });
+            } catch (const std::invalid_argument&) {
+                rejected = true;
+            }
+            if (!rejected) {
+                throw std::runtime_error("Uint8 model accepted float32 input");
+            }
+            predictor.LoadModel(argv[5], argv[6]);
+            // The model flattens [1, 3, 2] and gathers offsets 1 and 4.
+            const auto scores = predictor.PredictScores({
+                {"signal", FeatureBatch(FloatRows{samples.front()}, {2, 3})}
+            });
+            if (scores.scores[0] != -2.5f || scores.scores[1] != 0.25f ||
+                predictor.Predict({{"signal", FeatureBatch(samples, {2, 3})}}) != std::vector<int>{1, 0}) {
+                throw std::runtime_error("Unexpected float32 scores or sample order");
+            }
+            rejected = false;
+            try {
+                predictor.Predict({{"signal", FeatureBatch({{1, 2, 3, 4, 5, 6}}, {2, 3})}});
+            } catch (const std::invalid_argument&) {
+                rejected = true;
+            }
+            if (!rejected) {
+                throw std::runtime_error("Float32 model accepted uint8 input");
+            }
         }
 
         std::cout << "Holdout predictions:";

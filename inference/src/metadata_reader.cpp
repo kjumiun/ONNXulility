@@ -36,7 +36,7 @@ InferenceMetadata ParseInferenceData(const Json& data) {
         if (name.empty() || !names.insert(name).second || !shape.is_array() || shape.empty()) {
             throw std::invalid_argument("Invalid input name or shape: " + name);
         }
-        InferenceInput spec{name, {}, {}};
+        InferenceInput spec{name, {}, false, {}};
         std::size_t elements = 1;
         for (const auto& dimension : shape) {
             if (!dimension.is_number_integer() || dimension <= 0 ||
